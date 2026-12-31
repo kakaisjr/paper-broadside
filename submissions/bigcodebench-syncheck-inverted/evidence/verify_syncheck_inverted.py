@@ -146,7 +146,7 @@ def main():
         print(text)
 
     say("BigCodeBench syncheck completeness-condition check")
-    say(f"repo: {repo}")
+    say("repo: <repo> (path supplied with --repo; local paths normalized in this log)")
     say(f"HEAD: {head}")
     say(f"pinned commit read for source: {COMMIT}")
     say("script license: MITNC-1.0; output license: CC BY 4.0")
@@ -191,6 +191,16 @@ def main():
             f"summary_incomplete={incomplete}"
         )
         say()
+
+    # Zero samples take the earlier missing-task branch, before the comparator.
+    state["dataset"] = {"Task/N0": make_problem("Task/N0")}
+    state["solutions"] = []
+    out = call_script(module, 2)
+    assert "Task/N0 is missing!" in out and "only has" not in out
+    say("=== ZERO-SAMPLE BOUNDARY (single task, nsample_check=2) ===")
+    say(out.rstrip())
+    say("zero observed: missing-task branch; not governed by the nfiles <= nsample_check comparison")
+    say()
 
     # Aggregate: under-sampled, exact, and over-sampled tasks in one run.
     state["dataset"] = {tid: make_problem(tid) for tid in ("Task/1", "Task/2", "Task/3")}

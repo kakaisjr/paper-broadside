@@ -1,5 +1,5 @@
 BigCodeBench syncheck completeness-condition check
-repo: D:\dsh杂活\_new_investigations\repos\bigcodebench
+repo: <repo> (path supplied with --repo; local paths normalized in this log)
 HEAD: 09dd993f46c3fbf3a799465bb96d524edcb0b199
 pinned commit read for source: 09dd993f46c3fbf3a799465bb96d524edcb0b199
 script license: MITNC-1.0; output license: CC BY 4.0
@@ -55,6 +55,19 @@ Dataset: BigCodeBench
  ::::: All code compilable?   
  ::::: All 3 code are compilable!
 observed: warned=True, summary_complete=False, summary_incomplete=True
+
+=== ZERO-SAMPLE BOUNDARY (single task, nsample_check=2) ===
+Dataset: BigCodeBench
+==============================
+ ::: Checking completeness... 
+ ::::: All tasks complete?    
+ ⚠️ Task/N0 is missing!
+ ::::: ⚠️ 1/1 tasks incomplete!
+==============================
+ ::: Checking compilation...  
+ ::::: All code compilable?   
+ ::::: All 0 code are compilable!
+zero observed: missing-task branch; not governed by the nfiles <= nsample_check comparison
 
 === AGGREGATE: tasks with 1, 2, and 3 samples, nsample_check=2 ===
 Dataset: BigCodeBench

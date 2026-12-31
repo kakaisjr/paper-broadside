@@ -22,7 +22,7 @@ ADVANCED_USAGE.md 说 syncheck 用于在清洗前后检查代码是否有效，�
 
 ## 证据边界
 
-无论 nsample_check 是否限制上限，“预期 2 个、只有 1 个”都应判不足，代码却判完成，故方向错误成立。syncheck 是独立诊断脚本：evaluate.py 不导入它，sanitize.py 只导入 syntax_check，因此它不会改写已保存的评测分数或结果文件；但用户若据此误判样本齐全，可能带着不足的样本进入后续评测。未跑真实数据。
+无论预期数是否也限制上限，“预期 2 个、只有 1 个”都应判不足，代码却判完成。样本为 0 时先进入 missing 分支，不适用于这一结论。syncheck 不参与 evaluate 或 sanitize 的评分路径，不改写已保存分数；但依它判断样本齐全，可能把不足样本送评。未跑真实数据。
 
 ## 来源定位
 
@@ -55,10 +55,11 @@ https://github.com/bigcode-project/bigcodebench/blob/09dd993f46c3fbf3a799465bb96
 - 反例 `nfiles=1`、`nsample_check=2`：无告警，输出 `All 1 tasks complete!`。应判不完整却判完成。
 - 反例 `nfiles=3`、`nsample_check=2`：输出 `Task/N3 only has 3 samples! But 2 are expected.` 与 `1/1 tasks incomplete!`。样本多于预期却被说成“只有 3 个”并判不完整。
 - 汇总场景（三题分别 1、2、3 个样本，`nsample_check=2`）：只对 3 样本的 `Task/3` 告警，汇总 `1/3 tasks incomplete!`；1 样本的 `Task/1` 被计入完成。完整输出见 `evidence/verify_output.txt` 的 CONTROL、CASE、AGGREGATE 与 VERDICT 段。
+- 零样本边界：单题 `Task/N0` 没有解、`nsample_check=2` 时，真实 `script()` 在 52–57 行先打印 `Task/N0 is missing!` 并计为不完整，不会进入第 58–62 行的 `nfiles <= nsample_check` 比较。脚本单独记录为 ZERO-SAMPLE BOUNDARY；因此本稿的方向错误结论仅针对 1、2、3 个样本，不泛化到 0 个样本。
 
 ### 静态与实测、反证、局限
 
-- 静态读码：60 行条件与 66 行文案、71 行注释的语义相反。实测：真实 `script()` 在桩数据上复现了上述完成/告警输出，数值与字符串均为运行结果，不是仅凭静态推断。
+- 静态读码：60 行条件与 66 行文案、71 行注释的语义相反。实测：真实 `script()` 在桩数据上复现了上述完成/告警输出，数值与字符串均为运行结果，不是仅凭静态推断。`verify_output.txt` 将传入仓库路径规范为 `<repo>`，保留固定提交号与相对文件名，不含本机绝对路径。
 - 最强反证/替代解释：若把 `nsample_check` 理解为“最多期望 N 个、超出也应提示”，那么 3 样本题被告警也许可辩；但此时 1 样本题更应因少于预期被告警，实际却被判 `All tasks complete!`。文案 `only has ... But ... expected` 与注释 `enough` 都支持下限语义。因此在任何合理解释下，1 样本、预期 2 个这一格都是确定的错误；3 样本这一格则与文案自相矛盾。
 - 影响边界：`evaluate.py` 全文没有导入 `syncheck`；唯一导入它的是 `sanitize.py` 第 18 行的 `from bigcodebench.syncheck import syntax_check`，后者只是语法检查，不调用 `script()` 或完整性逻辑。因此本缺陷不会改变 `evaluate` 已计算的 pass@k、`eval_results.json` 或任何已保存分数；它只影响 `bigcodebench.syncheck` 命令行/`script()` 的完整性诊断输出。若使用者依赖该输出判断样本是否齐全，可能把样本不足的文件当成完整文件送评；此时后续 `evaluate` 是否省略某些 pass@k（取决于各题样本数）未在本稿实测。
 - 未做项：未下载 1140/148 题数据集或生成真实模型样本；未通过 `Fire` 命令行入口端到端执行（直接调用了真实的 `script()`）；未验证所有可能被错误放行的下游流程；未向维护者确认该条件是否有特殊历史意图；仅核对当前 `main` 与本提交。

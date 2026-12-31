@@ -3,5 +3,5 @@ BigCodeBench 会为每道题生成多个代码样本，并用 syncheck 工具按
 原说法 · ADVANCED_USAGE.md 说 syncheck 用于在清洗前后检查代码是否有效，并打印有问题的代码。syncheck.py 第 66 行的告警是“only has N samples! But K are expected.”，第 71 行注释说这里检查样本是否足够。按此，nfiles 少于 nsample_check 才应判为不完整。
 动手核对 · 跑 evidence/verify_syncheck_inverted.py：它从 git 对象读取固定提交的真实 syncheck.py，调用 script()；数据集和 load_solutions 用合成桩。设 nsample_check=2，给单道题 1、2、3 个可编译解，观察告警与“complete/incomplete”汇总。对照组设 nsample_check=None。
 核对结果 · 实测：nfiles=1 无告警，报“All 1 tasks complete!”；nfiles=2 完成；nfiles=3 报“only has 3 samples! But 2 are expected.”及“1/1 tasks incomplete!”。三题同跑时只告警 3 样本题，汇总“1/3 tasks incomplete!”，1 样本题仍算完成。
-证据边界 · 无论 nsample_check 是否限制上限，“预期 2 个、只有 1 个”都应判不足，代码却判完成，故方向错误成立。syncheck 是独立诊断脚本：evaluate.py 不导入它，sanitize.py 只导入 syntax_check，因此它不会改写已保存的评测分数或结果文件；但用户若据此误判样本齐全，可能带着不足的样本进入后续评测。未跑真实数据。
+证据边界 · 无论预期数是否也限制上限，“预期 2 个、只有 1 个”都应判不足，代码却判完成。样本为 0 时先进入 missing 分支，不适用于这一结论。syncheck 不参与 evaluate 或 sanitize 的评分路径，不改写已保存分数；但依它判断样本齐全，可能把不足样本送评。未跑真实数据。
 来源定位 · https://github.com/bigcode-project/bigcodebench/blob/09dd993f46c3fbf3a799465bb96d524edcb0b199/bigcodebench/syncheck.py#L58-L77 提交 09dd993f46c3（main，2025-10-15）第 60–66、71–77 行；用法见同提交 ADVANCED_USAGE.md 第 185–196 行，入口见 setup.cfg 第 47 行。
